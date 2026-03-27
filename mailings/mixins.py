@@ -4,7 +4,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 
-MANAGER_GROUP = 'Менеджер'
+MANAGER_GROUP = 'Менеджеры'
 
 
 def is_manager(user):
