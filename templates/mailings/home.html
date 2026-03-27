@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная — Сервис рассылок{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Сервис управления рассылками</h1>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Всего рассылок</h5>
+                <p class="card-text display-4">{{ total_mailings }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Активных рассылок</h5>
+                <p class="card-text display-4">{{ active_mailings }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Уникальных получателей</h5>
+                <p class="card-text display-4">{{ unique_recipients }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <h4>Быстрые действия</h4>
+    <a href="{% url 'mailings:recipient_create' %}" class="btn btn-primary">Добавить получателя</a>
+    <a href="{% url 'mailings:message_create' %}" class="btn btn-primary">Создать сообщение</a>
+    <a href="{% url 'mailings:mailing_create' %}" class="btn btn-primary">Создать рассылку</a>
+</div>
+{% endblock %}

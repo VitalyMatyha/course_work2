@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Статистика рассылок{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Статистика рассылок</h1>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-success">
+            <div class="card-body">
+                <h5 class="card-title">Успешных попыток</h5>
+                <p class="card-text display-4">{{ success_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-danger">
+            <div class="card-body">
+                <h5 class="card-title">Неуспешных попыток</h5>
+                <p class="card-text display-4">{{ failed_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-primary">
+            <div class="card-body">
+                <h5 class="card-title">Всего отправлено</h5>
+                <p class="card-text display-4">{{ total_sent }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4>По рассылкам</h4>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Рассылка</th>
+            <th>Успешно</th>
+            <th>Ошибок</th>
+            <th>Всего</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in mailing_stats %}
+        <tr>
+            <td>{{ s.mailing.message.subject }}</td>
+            <td>{{ s.success }}</td>
+            <td>{{ s.failed }}</td>
+            <td>{{ s.total }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">Нет данных</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

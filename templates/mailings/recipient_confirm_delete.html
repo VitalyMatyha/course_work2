@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление получателя{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Удаление получателя</h1>
+
+<p>Вы уверены, что хотите удалить получателя <strong>{{ recipient.full_name }}</strong> ({{ recipient.email }})?</p>
+
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Удалить</button>
+    <a href="{% url 'mailings:recipient_list' %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}

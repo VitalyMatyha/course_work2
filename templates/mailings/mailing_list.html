@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Рассылки — Сервис рассылок{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Рассылки</h1>
+
+<a href="{% url 'mailings:mailing_create' %}" class="btn btn-success mb-3">Создать рассылку</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Сообщение</th>
+            <th>Статус</th>
+            <th>Начало</th>
+            <th>Окончание</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for m in mailings %}
+        <tr>
+            <td>{{ m.pk }}</td>
+            <td>{{ m.message.subject }}</td>
+            <td>
+                <span class="badge {% if m.status == 'Запущена' %}bg-success{% elif m.status == 'Завершена' %}bg-secondary{% else %}bg-primary{% endif %}">
+                    {{ m.status }}
+                </span>
+                {% if m.is_disabled %}<span class="badge bg-warning">Отключена</span>{% endif %}
+            </td>
+            <td>{{ m.start_time|date:"d.m.Y H:i" }}</td>
+            <td>{{ m.end_time|date:"d.m.Y H:i" }}</td>
+            <td>
+                <a href="{% url 'mailings:mailing_detail' m.pk %}" class="btn btn-sm btn-outline-primary">Просмотр</a>
+                <a href="{% url 'mailings:mailing_edit' m.pk %}" class="btn btn-sm btn-outline-secondary">Изменить</a>
+                <a href="{% url 'mailings:mailing_delete' m.pk %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6">Рассылок пока нет.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

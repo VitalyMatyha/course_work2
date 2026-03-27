@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Получатель {{ recipient.full_name }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">{{ recipient.full_name }}</h1>
+
+<dl class="row">
+    <dt class="col-sm-2">Email</dt>
+    <dd class="col-sm-10">{{ recipient.email }}</dd>
+
+    <dt class="col-sm-2">Ф. И. О.</dt>
+    <dd class="col-sm-10">{{ recipient.full_name }}</dd>
+
+    <dt class="col-sm-2">Комментарий</dt>
+    <dd class="col-sm-10">{{ recipient.comment|default:"—" }}</dd>
+</dl>
+
+<a href="{% url 'mailings:recipient_edit' recipient.pk %}" class="btn btn-primary">Изменить</a>
+<a href="{% url 'mailings:recipient_delete' recipient.pk %}" class="btn btn-danger">Удалить</a>
+<a href="{% url 'mailings:recipient_list' %}" class="btn btn-secondary">Назад к списку</a>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load mailing_tags %}
+
+{% block title %}Рассылка #{{ mailing.pk }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Рассылка #{{ mailing.pk }}</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Сообщение</dt>
+    <dd class="col-sm-9">{{ mailing.message.subject }}</dd>
+
+    <dt class="col-sm-3">Статус</dt>
+    <dd class="col-sm-9">
+        <span class="badge {% if mailing.status == 'Запущена' %}bg-success{% elif mailing.status == 'Завершена' %}bg-secondary{% else %}bg-primary{% endif %}">
+            {{ mailing.status }}
+        </span>
+    </dd>
+
+    <dt class="col-sm-3">Начало отправки</dt>
+    <dd class="col-sm-9">{{ mailing.start_time|date:"d.m.Y H:i" }}</dd>
+
+    <dt class="col-sm-3">Окончание отправки</dt>
+    <dd class="col-sm-9">{{ mailing.end_time|date:"d.m.Y H:i" }}</dd>
+
+    <dt class="col-sm-3">Получатели</dt>
+    <dd class="col-sm-9">
+        {% for r in mailing.recipients.all %}
+            {{ r.full_name }} ({{ r.email }})<br>
+        {% empty %}
+            Нет получателей
+        {% endfor %}
+    </dd>
+</dl>
+
+{% if mailing.end_time > now and not mailing.is_disabled %}
+<form action="{% url 'mailings:mailing_send' mailing.pk %}" method="post" class="d-inline">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-success">Отправить сейчас</button>
+</form>
+{% endif %}
+{% if user.is_authenticated and user|user_is_manager and not mailing.is_disabled %}
+<form action="{% url 'mailings:mailing_disable' mailing.pk %}" method="post" class="d-inline">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-warning">Отключить рассылку</button>
+</form>
+{% endif %}
+{% if mailing.is_disabled %}
+<span class="badge bg-warning">Отключена менеджером</span>
+{% endif %}
+
+<a href="{% url 'mailings:mailing_edit' mailing.pk %}" class="btn btn-primary">Изменить</a>
+<a href="{% url 'mailings:mailing_delete' mailing.pk %}" class="btn btn-danger">Удалить</a>
+<a href="{% url 'mailings:mailing_list' %}" class="btn btn-secondary">Назад к списку</a>
+
+<h4 class="mt-4">Попытки рассылки</h4>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>Дата и время</th>
+            <th>Получатель</th>
+            <th>Статус</th>
+            <th>Ответ сервера</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for a in mailing.attempts.all %}
+        <tr>
+            <td>{{ a.attempt_time|date:"d.m.Y H:i:s" }}</td>
+            <td>{{ a.recipient|default:"—" }}</td>
+            <td>
+                <span class="badge {% if a.status == 'Успешно' %}bg-success{% else %}bg-danger{% endif %}">
+                    {{ a.status }}
+                </span>
+            </td>
+            <td>{{ a.server_response|truncatewords:10 }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">Попыток пока нет.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

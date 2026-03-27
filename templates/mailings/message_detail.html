@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Сообщение {{ message.subject }}{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">{{ message.subject }}</h1>
+
+<dl class="row">
+    <dt class="col-sm-2">Тема письма</dt>
+    <dd class="col-sm-10">{{ message.subject }}</dd>
+
+    <dt class="col-sm-2">Тело письма</dt>
+    <dd class="col-sm-10"><pre>{{ message.body }}</pre></dd>
+</dl>
+
+<a href="{% url 'mailings:message_edit' message.pk %}" class="btn btn-primary">Изменить</a>
+<a href="{% url 'mailings:message_delete' message.pk %}" class="btn btn-danger">Удалить</a>
+<a href="{% url 'mailings:message_list' %}" class="btn btn-secondary">Назад к списку</a>
+{% endblock %}
