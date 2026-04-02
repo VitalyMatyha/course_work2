@@ -3,8 +3,6 @@
 """
 from django.db import models
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.utils import timezone
 
 User = get_user_model()
 
@@ -80,35 +78,6 @@ class Mailing(models.Model):
     class Meta:
         verbose_name = 'Рассылка'
         verbose_name_plural = 'Рассылки'
-
-    def clean(self):
-        """Валидация дат рассылки по ТЗ."""
-        now = timezone.now()
-        if self.start_time and self.start_time < now:
-            raise ValidationError({'start_time': 'start_time не может быть в прошлом.'})
-
-        if self.start_time and self.end_time and self.start_time >= self.end_time:
-            raise ValidationError({'end_time': 'end_time должен быть позже start_time.'})
-
-    def get_computed_status(self, now=None) -> str:
-        """Вычисляет статус рассылки по текущему времени."""
-        now = now or timezone.now()
-        if now < self.start_time:
-            return self.STATUS_CREATED
-        if self.start_time <= now <= self.end_time:
-            return self.STATUS_STARTED
-        return self.STATUS_FINISHED
-
-    def update_status(self) -> str:
-        """
-        Пересчитывает статус и сохраняет его, если он изменился.
-        Это позволяет статусу меняться автоматически без участия пользователя.
-        """
-        new_status = self.get_computed_status()
-        if self.status != new_status:
-            self.status = new_status
-            self.save(update_fields=["status"])
-        return self.status
 
     def __str__(self):
         return f'Рассылка #{self.pk} ({self.message.subject})'

@@ -2,8 +2,6 @@
 Формы приложения рассылок.
 """
 from django import forms
-from django.utils import timezone
-
 from .models import Recipient, Message, Mailing
 
 
@@ -44,7 +42,7 @@ class MailingForm(forms.ModelForm):
 
     class Meta:
         model = Mailing
-        fields = ['start_time', 'end_time', 'message', 'recipients']
+        fields = ['start_time', 'end_time', 'status', 'message', 'recipients']
         widgets = {
             'start_time': forms.DateTimeInput(
                 attrs={'class': 'form-control', 'type': 'datetime-local'}
@@ -52,18 +50,7 @@ class MailingForm(forms.ModelForm):
             'end_time': forms.DateTimeInput(
                 attrs={'class': 'form-control', 'type': 'datetime-local'}
             ),
+            'status': forms.Select(attrs={'class': 'form-select'}),
             'message': forms.Select(attrs={'class': 'form-select'}),
             'recipients': forms.SelectMultiple(attrs={'class': 'form-select'}),
         }
-
-    def clean(self):
-        cleaned_data = super().clean()
-        start_time = cleaned_data.get("start_time")
-        end_time = cleaned_data.get("end_time")
-
-        now = timezone.now()
-        if start_time and start_time < now:
-            raise forms.ValidationError("start_time не может быть в прошлом.")
-        if start_time and end_time and start_time >= end_time:
-            raise forms.ValidationError("start_time должен быть раньше end_time.")
-        return cleaned_data

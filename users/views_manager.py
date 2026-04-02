@@ -3,7 +3,7 @@
 """
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
 from django.contrib import messages
 
 from mailings.mixins import is_manager
@@ -16,8 +16,7 @@ def user_list(request):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied('Доступ только для менеджеров.')
 
-    User = get_user_model()
-    users = User.objects.all().order_by("email")
+    users = User.objects.all().order_by('username')
     return render(request, 'users/user_list.html', {'users': users})
 
 
@@ -28,7 +27,6 @@ def user_block(request, pk):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied('Доступ только для менеджеров.')
 
-    User = get_user_model()
     user = get_object_or_404(User, pk=pk)
     if user == request.user:
         messages.error(request, 'Нельзя заблокировать самого себя.')
@@ -47,7 +45,7 @@ def user_unblock(request, pk):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied('Доступ только для менеджеров.')
 
-    User = get_object_or_404(User, pk=pk)
+    user = get_object_or_404(User, pk=pk)
     user.is_active = True
     user.save(update_fields=['is_active'])
     messages.success(request, f'Пользователь {user.username} разблокирован.')

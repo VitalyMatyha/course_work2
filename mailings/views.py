@@ -9,7 +9,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.core.cache import cache
-from django.conf import settings
 
 from .models import Recipient, Message, Mailing, MailingAttempt
 from .forms import RecipientForm, MessageForm, MailingForm
@@ -20,26 +19,26 @@ from .mixins import OwnerOrManagerMixin, OwnerEditMixin, is_manager
 def _get_mailing_queryset(request):
     """Получатели/рассылки с учётом прав: пользователь — свои, менеджер — все."""
     if not request.user.is_authenticated:
-        return Mailing.objects.all()
+        return Mailing.objects.filter(owner__isnull=True)
     if is_manager(request.user):
         return Mailing.objects.all()
-    return Mailing.objects.filter(owner=request.user)
+    return Mailing.objects.filter(Q(owner__isnull=True) | Q(owner=request.user))
 
 
 def _get_recipient_queryset(request):
     if not request.user.is_authenticated:
-        return Recipient.objects.all()
+        return Recipient.objects.filter(owner__isnull=True)
     if is_manager(request.user):
         return Recipient.objects.all()
-    return Recipient.objects.filter(owner=request.user)
+    return Recipient.objects.filter(Q(owner__isnull=True) | Q(owner=request.user))
 
 
 def _get_message_queryset(request):
     if not request.user.is_authenticated:
-        return Message.objects.all()
+        return Message.objects.filter(owner__isnull=True)
     if is_manager(request.user):
         return Message.objects.all()
-    return Message.objects.filter(owner=request.user)
+    return Message.objects.filter(Q(owner__isnull=True) | Q(owner=request.user))
 
 
 def home(request):
@@ -47,16 +46,11 @@ def home(request):
     cache_key = f'home_stats_{request.user.pk if request.user.is_authenticated else "anon"}'
     context = cache.get(cache_key)
     if context is None:
-        qs_m = _get_mailing_queryset(request)
-        qs_r = _get_recipient_queryset(request)
-        now = timezone.now()
+        qs_m = _get_mailing_queryset(request) if request.user.is_authenticated else Mailing.objects.all()
+        qs_r = _get_recipient_queryset(request) if request.user.is_authenticated else Recipient.objects.all()
 
         total_mailings = qs_m.count()
-        active_mailings = qs_m.filter(
-            start_time__lte=now,
-            end_time__gte=now,
-            is_disabled=False,
-        ).count()
+        active_mailings = qs_m.filter(status=Mailing.STATUS_STARTED, is_disabled=False).count()
         unique_recipients = qs_r.values('email').distinct().count()
 
         context = {
@@ -64,12 +58,9 @@ def home(request):
             'active_mailings': active_mailings,
             'unique_recipients': unique_recipients,
         }
-        cache.set(cache_key, context, settings.CACHE_TIMEOUT_SECONDS)
+        cache.set(cache_key, context, 60 * 15)  # 15 минут
 
-    response = render(request, 'mailings/home.html', context)
-    # Клиентское кеширование: браузер может закэшировать главную страницу.
-    response['Cache-Control'] = f'public, max-age={settings.CACHE_TIMEOUT_SECONDS}'
-    return response
+    return render(request, 'mailings/home.html', context)
 
 
 def send_mailing_now(request, pk):
@@ -79,16 +70,7 @@ def send_mailing_now(request, pk):
         from django.core.exceptions import PermissionDenied
         raise PermissionDenied()
 
-    now = timezone.now()
-    if now < mailing.start_time:
-        messages.error(
-            request,
-            'Рассылка ещё не стартовала. Доступна с времени '
-            f'{mailing.start_time|date:"d.m.Y H:i"}.',
-        )
-        return redirect('mailings:mailing_detail', pk=pk)
-
-    if now > mailing.end_time:
+    if mailing.end_time < timezone.now():
         messages.error(request, 'Время окончания рассылки уже прошло.')
         return redirect('mailings:mailing_detail', pk=pk)
 
@@ -97,7 +79,6 @@ def send_mailing_now(request, pk):
         return redirect('mailings:mailing_detail', pk=pk)
 
     result = send_mailing(mailing)
-    mailing.update_status()
     messages.success(
         request,
         f'Отправлено успешно: {result["success_count"]}, '
@@ -248,11 +229,7 @@ class MailingListView(ListView):
     template_name = 'mailings/mailing_list.html'
 
     def get_queryset(self):
-        qs = _get_mailing_queryset(self.request)
-        # Чтобы в списке отображался актуальный статус.
-        for mailing in qs:
-            mailing.update_status()
-        return qs
+        return _get_mailing_queryset(self.request)
 
 
 class MailingCreateView(CreateView):
@@ -316,11 +293,6 @@ class MailingDetailView(DetailView):
 
     def get_queryset(self):
         return _get_mailing_queryset(self.request)
-
-    def get_object(self, queryset=None):
-        obj = super().get_object(queryset=queryset)
-        obj.update_status()
-        return obj
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

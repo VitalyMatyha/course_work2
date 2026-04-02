@@ -7,11 +7,11 @@ from django.contrib.auth.models import Group
 
 
 class Command(BaseCommand):
-    help = "Создание группы Менеджеры"
+    help = 'Создание группы Менеджер'
 
     def handle(self, *args, **options):
-        group, created = Group.objects.get_or_create(name="Менеджеры")
+        group, created = Group.objects.get_or_create(name='Менеджер')
         if created:
-            self.stdout.write(self.style.SUCCESS('Группа "Менеджеры" создана.'))
+            self.stdout.write(self.style.SUCCESS('Группа "Менеджер" создана.'))
         else:
-            self.stdout.write('Группа "Менеджеры" уже существует.')
+            self.stdout.write('Группа "Менеджер" уже существует.')

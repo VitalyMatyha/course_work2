@@ -64,9 +64,10 @@ def send_mailing(mailing: Mailing) -> dict:
             failed_count += 1
             logger.error(f'Ошибка отправки на {recipient.email}: {error_msg}')
 
-    # Пересчитываем статус по текущему времени
+    # Обновляем статус рассылки
     if success_count > 0 or failed_count > 0:
-        mailing.update_status()
+        mailing.status = Mailing.STATUS_STARTED
+        mailing.save(update_fields=['status'])
 
     return {
         'success_count': success_count,

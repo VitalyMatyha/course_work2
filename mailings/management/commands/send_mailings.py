@@ -32,22 +32,9 @@ class Command(BaseCommand):
                 self.stderr.write(self.style.ERROR(f'Рассылка с id={mailing_id} не найдена.'))
                 return
 
-            if mailing.is_disabled:
-                self.stderr.write(
-                    self.style.WARNING(
-                        f'Рассылка #{mailing_id} отключена менеджером.'
-                    )
-                )
-                return
-
             if mailing.end_time < now:
                 self.stderr.write(self.style.WARNING(
                     f'Время окончания рассылки #{mailing_id} уже прошло.'
-                ))
-                return
-            if now < mailing.start_time:
-                self.stderr.write(self.style.WARNING(
-                    f'Время начала рассылки #{mailing_id} ещё не наступило.'
                 ))
                 return
 
@@ -62,6 +49,7 @@ class Command(BaseCommand):
         mailings = Mailing.objects.filter(
             start_time__lte=now,
             end_time__gte=now,
+            status__in=[Mailing.STATUS_CREATED, Mailing.STATUS_STARTED],
             is_disabled=False,
         )
 

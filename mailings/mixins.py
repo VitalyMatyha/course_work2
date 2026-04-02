@@ -4,7 +4,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 
-MANAGER_GROUP = 'Менеджеры'
+MANAGER_GROUP = 'Менеджер'
 
 
 def is_manager(user):
@@ -18,7 +18,7 @@ def can_edit(obj, user):
         return False
     if is_manager(user):
         return False  # менеджер не редактирует чужие данные
-    return getattr(obj, 'owner_id', None) == user.id
+    return getattr(obj, 'owner_id', None) is None or obj.owner_id == user.id
 
 
 class OwnerOrManagerMixin:
@@ -28,10 +28,10 @@ class OwnerOrManagerMixin:
         qs = super().get_queryset()
         user = self.request.user
         if not user.is_authenticated:
-            return qs.none()
+            return qs.filter(owner__isnull=True)  # анонимы видят только без владельца
         if is_manager(user):
             return qs
-        return qs.filter(owner=user)
+        return qs.filter(owner__isnull=True) | qs.filter(owner=user)
 
 
 class OwnerEditMixin:
