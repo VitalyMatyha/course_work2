@@ -19,4 +19,7 @@ urlpatterns = [
     path('list/', views_manager.user_list, name='user_list'),
     path('<int:pk>/block/', views_manager.user_block, name='user_block'),
     path('<int:pk>/unblock/', views_manager.user_unblock, name='user_unblock'),
+    path('profile/', views.ProfileView.as_view(), name='profile'),
+    path('profile/edit/', views.ProfileUpdateView.as_view(), name='profile_edit'),
+    path('confirm/<uidb64>/<token>/', views.confirm_email, name='confirm_email'),
 ]

@@ -20,6 +20,9 @@ class Recipient(models.Model):
     class Meta:
         verbose_name = 'Получатель'
         verbose_name_plural = 'Получатели'
+        permissions = [
+            ('can_view_all_recipients', 'Может просматривать всех получателей'),
+        ]
 
     def __str__(self):
         return f'{self.full_name} ({self.email})'
@@ -37,6 +40,9 @@ class Message(models.Model):
     class Meta:
         verbose_name = 'Сообщение'
         verbose_name_plural = 'Сообщения'
+        permissions = [
+            ('can_view_all_messages', 'Может просматривать все сообщения'),
+        ]
 
     def __str__(self):
         return self.subject
@@ -75,9 +81,27 @@ class Mailing(models.Model):
         verbose_name='Владелец', related_name='mailings'
     )
 
+    def update_status(self):
+        """Динамически пересчитывает и сохраняет статус рассылки."""
+        from django.utils import timezone
+        now = timezone.now()
+        if now < self.start_time:
+            new_status = self.STATUS_CREATED
+        elif self.start_time <= now <= self.end_time:
+            new_status = self.STATUS_STARTED
+        else:
+            new_status = self.STATUS_FINISHED
+        if self.status != new_status:
+            self.status = new_status
+            self.save(update_fields=['status'])
+
     class Meta:
         verbose_name = 'Рассылка'
         verbose_name_plural = 'Рассылки'
+        permissions = [
+            ('can_view_all_mailings', 'Может просматривать все рассылки'),
+            ('can_disable_mailing', 'Может отключать рассылки'),
+        ]
 
     def __str__(self):
         return f'Рассылка #{self.pk} ({self.message.subject})'
