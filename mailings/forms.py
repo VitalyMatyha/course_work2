@@ -2,6 +2,8 @@
 Формы приложения рассылок.
 """
 from django import forms
+from django.utils import timezone
+from django.core.exceptions import ValidationError
 from .models import Recipient, Message, Mailing
 
 
@@ -39,6 +41,19 @@ class MailingForm(forms.ModelForm):
             self.fields['recipients'].queryset = recipient_queryset
         if message_queryset is not None:
             self.fields['message'].queryset = message_queryset
+
+    def clean(self):                                           # ← внутри класса!
+        cleaned_data = super().clean()
+        start_time = cleaned_data.get('start_time')
+        end_time = cleaned_data.get('end_time')
+
+        if start_time and start_time < timezone.now():
+            raise ValidationError({'start_time': 'Дата начала не может быть в прошлом.'})
+
+        if start_time and end_time and start_time >= end_time:
+            raise ValidationError({'end_time': 'Дата окончания должна быть позже даты начала.'})
+
+        return cleaned_data
 
     class Meta:
         model = Mailing

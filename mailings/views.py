@@ -294,6 +294,11 @@ class MailingDetailView(DetailView):
     def get_queryset(self):
         return _get_mailing_queryset(self.request)
 
+    def get_object(self, queryset=None):  # ← сюда!
+        obj = super().get_object(queryset)
+        obj.update_status()
+        return obj
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['now'] = timezone.now()
